@@ -244,7 +244,7 @@ export interface NestResult {
 function canRotate90(kind: string, policy: RotPolicy): boolean {
   if (policy === 0) return false;
   if (policy === 3) return true;
-  if (kind === "KERAH" || kind === "RIB") return true;
+  if (kind === "KERAH" || kind === "RIB" || kind === "LABEL") return true;
   if (policy === 2 && (kind === "LENGAN_KIRI" || kind === "LENGAN_KANAN")) return true;
   return false;
 }
@@ -284,6 +284,7 @@ function buildPanels(items: OrderItem[], baseSize: string, preset: PresetConfig,
       panels.push({ id: `${idx}-LN`, itemIdx: idx, kind: "LENGAN_KANAN", size: it.size, rank: it.rank, label: `${it.size} LN`, w: slvW, h: slvH, canRot90: canRotate90("LENGAN_KANAN", rotPolicy) });
     }
     panels.push({ id: `${idx}-K`, itemIdx: idx, kind: "KERAH", size: it.size, rank: it.rank, label: `${it.size} K`, w: colW, h: 5.5, canRot90: canRotate90("KERAH", rotPolicy) });
+    panels.push({ id: `${idx}-LB`, itemIdx: idx, kind: "LABEL", size: it.size, rank: it.rank, label: `${it.size} SZ`, w: 5, h: 3, canRot90: canRotate90("LABEL", rotPolicy) });
     if (preset.id === 8) {
       const pW = Math.max(22, 54 + delta * preset.pantW);
       const pH = Math.max(30, 48 + delta * preset.pantH);
@@ -316,18 +317,25 @@ function packSkyline(panels: RawPanel[], rollW: number, gap: number, startYOffse
     for (const o of opts) {
       if (o.w > rollW - 2 * gap + 0.01) continue;
       for (const seg of sky) {
-        const x0 = seg.x0;
-        const x1 = x0 + o.w;
-        if (x1 > rollW - gap + 0.01) break;
-        let baseY = 0;
-        for (const s2 of sky) {
-          if (s2.x1 <= x0 + 0.01) continue;
-          if (s2.x0 >= x1 - 0.01) break;
-          if (s2.y > baseY) baseY = s2.y;
-        }
-        const topY = baseY + o.h;
-        if (!best || topY < best.topY - 0.01 || (Math.abs(topY - best.topY) <= 0.01 && x0 < best.x)) {
-          best = { x: x0, baseY, topY, w: o.w, h: o.h, rot: o.rot };
+        // Dua kandidat per segmen: rata kiri, dan rata kanan ("mentok kanan").
+        // Rata kanan memakai ruang sisa di ujung segmen yang sering terbuang.
+        const candidates = [seg.x0];
+        const rightAligned = seg.x1 - o.w;
+        if (rightAligned > seg.x0 + 0.01) candidates.push(rightAligned);
+        for (const x0 of candidates) {
+          if (x0 < gap - 0.01) continue;
+          const x1 = x0 + o.w;
+          if (x1 > rollW - gap + 0.01) continue;
+          let baseY = 0;
+          for (const s2 of sky) {
+            if (s2.x1 <= x0 + 0.01) continue;
+            if (s2.x0 >= x1 - 0.01) break;
+            if (s2.y > baseY) baseY = s2.y;
+          }
+          const topY = baseY + o.h;
+          if (!best || topY < best.topY - 0.01 || (Math.abs(topY - best.topY) <= 0.01 && x0 < best.x)) {
+            best = { x: x0, baseY, topY, w: o.w, h: o.h, rot: o.rot };
+          }
         }
       }
     }
@@ -492,6 +500,140 @@ export function runSimulation(
     efficiencyPct,
     exceedsCount: exceeds,
     pages,
+  };
+}
+
+export interface SizeQtyResult {
+  items: OrderItem[];
+  errors: string[];
+}
+
+/**
+ * Parse input cepat "1 ukuran, mau berapa banyak".
+ * Menerima: `M:5, L:3`, `M x 5`, `XL=2`, dipisah koma / titik koma / baris baru.
+ */
+export function parseSizeQtyText(raw: string): SizeQtyResult {
+  const items: OrderItem[] = [];
+  const errors: string[] = [];
+  const tokens = (raw || "")
+    .split(/[\n,;]+/)
+    .map((t) => t.trim())
+    .filter(Boolean);
+
+  tokens.forEach((token, i) => {
+    const m = token.match(/^([A-Za-z0-9+_-]+)\s*(?::|=|x|×|\s)\s*(\d+)$/i);
+    if (!m) {
+      errors.push(`Token "${token}" tidak dikenali. Contoh: M:5 atau L x 3.`);
+      return;
+    }
+    const ps = parseSizeCode(m[1]);
+    if (!ps.valid) {
+      errors.push(`Ukuran "${m[1]}" tidak dikenali.`);
+      return;
+    }
+    const qty = Math.min(200, Math.max(1, parseInt(m[2], 10) || 1));
+    for (let q = 0; q < qty; q++) {
+      items.push({
+        rowNum: i + 1,
+        size: ps.norm,
+        track: ps.track,
+        rank: ps.rank,
+        extraH: ps.extraH,
+        nama: "",
+        nomor: "",
+        nomorKecil: "",
+        modeTeks: "POLOS",
+        varian: "",
+        overrideW: 0,
+        overrideH: 0,
+        catatan: "size-qty",
+      });
+    }
+  });
+
+  return { items, errors };
+}
+
+export interface SizePlan {
+  size: string;
+  qty: number;
+  panelsPerPiece: number;
+  totalPanels: number;
+  neededM: number;
+  efficiencyPct: number;
+  capacityPcs: number;
+  rollLengthM: number;
+  fits: boolean;
+  exceedsCount: number;
+}
+
+export interface SizePlanOptions {
+  size: string;
+  qty: number;
+  presetId: number;
+  rollW: number;
+  gap: number;
+  nestMode: NestMode;
+  rotPolicy: RotPolicy;
+  rollLengthM: number;
+}
+
+/**
+ * Planner satu ukuran: berapa panel per pcs, berapa meter yang dibutuhkan
+ * untuk qty tertentu, dan berapa pcs maksimum yang muat pada panjang roll.
+ * Kapasitas dicari dengan binary search terhadap simulasi packing yang sama
+ * (bukan sekadar perkiraan luas), jadi hasilnya konsisten dengan preview.
+ */
+export function planSingleSize(opts: SizePlanOptions): SizePlan {
+  const qty = Math.min(200, Math.max(1, Math.round(opts.qty || 1)));
+  const rollLengthCm = Math.max(10, opts.rollLengthM * 100);
+
+  const run = (q: number) => {
+    if (q <= 0) {
+      return {
+        rects: [],
+        usedLengthCm: 0,
+        netAreaCm2: 0,
+        efficiencyPct: 0,
+        exceedsCount: 0,
+        pages: 1,
+      };
+    }
+    const { items } = parseSizeQtyText(`${opts.size}:${q}`);
+    return runSimulation(
+      items,
+      opts.size,
+      opts.presetId,
+      Math.max(20, opts.rollW),
+      Math.max(0, opts.gap),
+      opts.nestMode,
+      opts.rotPolicy,
+      0
+    );
+  };
+
+  const sim = run(qty);
+  const panelsPerPiece = qty > 0 ? Math.round(sim.rects.length / qty) : 0;
+
+  let lo = 0;
+  let hi = 200;
+  while (lo < hi) {
+    const mid = Math.floor((lo + hi + 1) / 2);
+    if (run(mid).usedLengthCm <= rollLengthCm + 0.01) lo = mid;
+    else hi = mid - 1;
+  }
+
+  return {
+    size: opts.size,
+    qty,
+    panelsPerPiece,
+    totalPanels: sim.rects.length,
+    neededM: sim.usedLengthCm / 100,
+    efficiencyPct: sim.efficiencyPct,
+    capacityPcs: lo,
+    rollLengthM: opts.rollLengthM,
+    fits: sim.usedLengthCm <= rollLengthCm + 0.01,
+    exceedsCount: sim.exceedsCount,
   };
 }
 

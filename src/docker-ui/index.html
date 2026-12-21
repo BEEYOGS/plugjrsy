@@ -27,6 +27,7 @@
     <button class="tab-btn" data-tab="order">Order</button>
     <button class="tab-btn" data-tab="tag">Tag</button>
     <button class="tab-btn" data-tab="check">Check</button>
+    <button class="tab-btn" data-tab="plan">Plan</button>
   </nav>
 
   <main class="main">
@@ -142,6 +143,39 @@ L;-;-;-;;2;POLOS</textarea>
         <div id="pfResults" class="badge-list">
           <div class="pf-row"><span>Klik Scan Master untuk memeriksa TAG_*, Curve Ctrl+Q, dan rasio panel.</span></div>
         </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: PLANNER 1 UKURAN -->
+    <section id="tab-plan" class="panel">
+      <div class="card">
+        <div class="card-title">Planner 1 Ukuran <span id="planMeta">SIZE:QTY</span></div>
+        <div class="grid-2">
+          <label>Ukuran
+            <select id="planSize"></select>
+          </label>
+          <label>Mau berapa banyak (pcs)
+            <input id="planQty" type="number" value="10" min="1" max="200" />
+          </label>
+        </div>
+        <div class="grid-2">
+          <label>Panjang roll tersedia (m)
+            <input id="planRollM" type="number" value="25" min="1" max="100" step="1" />
+          </label>
+          <label>Preset / roll / gap
+            <input id="planCtx" type="text" value="-" readonly />
+          </label>
+        </div>
+        <div class="metrics">
+          <div class="metric"><div class="metric-val" id="pPanels">0</div><div class="metric-lbl">Panel / pcs</div></div>
+          <div class="metric"><div class="metric-val" id="pNeed">0.00m</div><div class="metric-lbl">Kebutuhan</div></div>
+          <div class="metric"><div class="metric-val" id="pCap">0 pcs</div><div class="metric-lbl">Muat / roll</div></div>
+        </div>
+        <div class="pf-row"><span>Status qty diminta</span><b id="pStatus">-</b></div>
+        <div class="pf-row"><span>Efisiensi packing</span><b id="pEff">0.0%</b></div>
+        <div class="pf-row"><span>Total panel</span><b id="pTotal">0</b></div>
+        <button id="btnPlanSend" class="btn btn-primary">Kirim SIZE:QTY ke CorelDRAW</button>
+        <div class="brand-sub">Mode sumber 3 - hanya ukuran; teks master mengikuti mode POLOS.</div>
       </div>
     </section>
   </main>
@@ -300,11 +334,58 @@ L;-;-;-;;2;POLOS</textarea>
         });
 
         renderCanvas(sim);
+        refreshPlan();
       }
 
       ['baseSize', 'presetId', 'rollWidth', 'gap', 'splitMaxM', 'nestMode', 'rotPolicy', 'addCutLabel', 'altRot180', 'csvInput'].forEach((id) => {
         $(id).addEventListener('input', refreshPreview);
         $(id).addEventListener('change', refreshPreview);
+      });
+
+      // Planner 1 ukuran: "1 ukuran, mau berapa banyak"
+      const planSel = $('planSize');
+      [...E.ADULT_SIZES, ...E.KIDS_SIZES].forEach((s) => {
+        const o = document.createElement('option');
+        o.value = s;
+        o.textContent = s;
+        planSel.appendChild(o);
+      });
+      planSel.value = 'M';
+
+      function refreshPlan() {
+        const cfg = getConfig();
+        const plan = E.planSingleSize({
+          size: planSel.value,
+          qty: Number($('planQty').value) || 1,
+          presetId: cfg.presetId,
+          rollWidth: cfg.rollWidth,
+          gap: cfg.gap,
+          nestMode: cfg.nestMode,
+          rotPolicy: cfg.rotPolicy,
+          rollLengthM: Number($('planRollM').value) || 25,
+        });
+        $('planMeta').textContent = `${plan.size} · ${plan.qty} pcs`;
+        $('planCtx').value = `P${cfg.presetId} · ${cfg.rollWidth}cm · gap ${cfg.gap}`;
+        $('pPanels').textContent = plan.panelsPerPiece;
+        $('pNeed').textContent = `${plan.neededM.toFixed(2)}m`;
+        $('pCap').textContent = `${plan.capacityPcs} pcs`;
+        $('pEff').textContent = `${plan.efficiencyPct.toFixed(1)}%`;
+        $('pTotal').textContent = plan.totalPanels;
+        const st = $('pStatus');
+        st.textContent = plan.fits ? 'MUAT' : 'MELEBIHI ROLL';
+        st.style.color = plan.fits ? 'var(--ok)' : 'var(--err)';
+      }
+
+      ['planSize', 'planQty', 'planRollM'].forEach((id) => {
+        $(id).addEventListener('input', refreshPlan);
+        $(id).addEventListener('change', refreshPlan);
+      });
+
+      $('btnPlanSend').addEventListener('click', async () => {
+        const cfg = getConfig();
+        const qty = Math.max(1, Math.min(200, Number($('planQty').value) || 1));
+        const res = await B.runSizeQty(`${planSel.value}:${qty}`, Object.assign({}, cfg, { baseSize: planSel.value }));
+        setLog(res.message || res.code, res.ok ? (res.simulated ? 'warn' : 'ok') : 'err');
       });
 
       // Drag & drop CSV

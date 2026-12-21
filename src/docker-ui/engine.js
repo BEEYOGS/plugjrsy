@@ -258,18 +258,25 @@
       for (const o of opts) {
         if (o.w > rollW - 2 * gap + 0.01) continue;
         for (let si = 0; si < sky.length; si++) {
-          const x0 = sky[si].x0;
-          const x1 = x0 + o.w;
-          if (x1 > rollW - gap + 0.01) break;
-          let baseY = 0;
-          for (let sk = 0; sk < sky.length; sk++) {
-            if (sky[sk].x1 <= x0 + 0.01) continue;
-            if (sky[sk].x0 >= x1 - 0.01) break;
-            if (sky[sk].y > baseY) baseY = sky[sk].y;
-          }
-          const topY = baseY + o.h;
-          if (!best || topY < best.topY - 0.01 || (Math.abs(topY - best.topY) <= 0.01 && x0 < best.x)) {
-            best = { x: x0, y: baseY, w: o.w, h: o.h, topY, rotated: o.rotated };
+          // Dua kandidat: rata kiri segmen dan rata kanan segmen ("mentok kanan").
+          const cands = [sky[si].x0];
+          const rightAligned = sky[si].x1 - o.w;
+          if (rightAligned > sky[si].x0 + 0.01) cands.push(rightAligned);
+          for (let ci = 0; ci < cands.length; ci++) {
+            const x0 = cands[ci];
+            if (x0 < gap - 0.01) continue;
+            const x1 = x0 + o.w;
+            if (x1 > rollW - gap + 0.01) continue;
+            let baseY = 0;
+            for (let sk = 0; sk < sky.length; sk++) {
+              if (sky[sk].x1 <= x0 + 0.01) continue;
+              if (sky[sk].x0 >= x1 - 0.01) break;
+              if (sky[sk].y > baseY) baseY = sky[sk].y;
+            }
+            const topY = baseY + o.h;
+            if (!best || topY < best.topY - 0.01 || (Math.abs(topY - best.topY) <= 0.01 && x0 < best.x)) {
+              best = { x: x0, y: baseY, w: o.w, h: o.h, topY, rotated: o.rotated };
+            }
           }
         }
       }
@@ -384,6 +391,95 @@
     return { mode: 'CONDENSED_68%', ratio: 0.68, widthCm: maxW, maxW, warn: ratio < 0.4 };
   }
 
+  /**
+   * Parse input cepat "1 ukuran, mau berapa banyak".
+   * Menerima: `M:5, L:3`, `M x 5`, `XL=2`, dipisah koma / titik koma / baris baru.
+   */
+  function parseSizeQty(raw) {
+    const items = [];
+    const rejects = [];
+    const tokens = String(raw || '')
+      .split(/[\n,;]+/)
+      .map((t) => t.trim())
+      .filter(Boolean);
+    tokens.forEach((token, i) => {
+      const m = token.match(/^([A-Za-z0-9+_-]+)\s*(?::|=|x|×|\s)\s*(\d+)$/i);
+      if (!m) {
+        rejects.push({ token, reason: 'Format tidak dikenal (contoh: M:5)' });
+        return;
+      }
+      const ps = parseSizeCode(m[1]);
+      if (!ps.valid) {
+        rejects.push({ token, reason: `Size tidak dikenal: ${m[1]}` });
+        return;
+      }
+      let qty = Math.round(parseDoubleSafe(m[2], 1));
+      if (qty < 1) qty = 1;
+      if (qty > 200) qty = 200;
+      const baseRow = {
+        rowNum: i + 1,
+        sizeRaw: m[1],
+        sizeLabel: ps.normSize,
+        track: ps.track,
+        rank: ps.rank,
+        extraH: ps.extraH,
+        nama: '',
+        nomor: '',
+        small: '',
+        depan: '',
+        modeTeks: 'POLOS',
+        varian: '',
+        ow: 0,
+        oh: 0,
+        note: 'size-qty',
+      };
+      baseRow.badge = resolveBadge(baseRow);
+      for (let q = 0; q < qty; q++) items.push(Object.assign({}, baseRow));
+    });
+    return { items, rejects };
+  }
+
+  /**
+   * Planner satu ukuran: panel per pcs, kebutuhan meter untuk qty tertentu,
+   * dan kapasitas maksimum pcs pada panjang roll (binary search ke simulasi
+   * packing yang sama, bukan perkiraan luas).
+   */
+  function planSingleSize(cfg) {
+    const qty = Math.min(200, Math.max(1, Math.round(parseDoubleSafe(cfg.qty, 1))));
+    const rollLengthCm = Math.max(10, parseDoubleSafe(cfg.rollLengthM, 25) * 100);
+    const baseCfg = Object.assign({}, cfg, { baseSize: cfg.size, splitMaxM: 0 });
+
+    const run = (q) => {
+      if (q <= 0) return { placed: [], lengthCm: 0, efficiencyPct: 0, exceeds: 0 };
+      const parsed = parseSizeQty(`${cfg.size}:${q}`);
+      return simulateBatch(parsed.items, baseCfg);
+    };
+
+    const sim = run(qty);
+    const panelsPerPiece = qty > 0 ? Math.round(sim.placed.length / qty) : 0;
+
+    let lo = 0;
+    let hi = 200;
+    while (lo < hi) {
+      const mid = Math.floor((lo + hi + 1) / 2);
+      if (run(mid).lengthCm <= rollLengthCm + 0.01) lo = mid;
+      else hi = mid - 1;
+    }
+
+    return {
+      size: cfg.size,
+      qty,
+      panelsPerPiece,
+      totalPanels: sim.placed.length,
+      neededM: sim.lengthCm / 100,
+      efficiencyPct: sim.efficiencyPct,
+      capacityPcs: lo,
+      rollLengthM: rollLengthCm / 100,
+      fits: sim.lengthCm <= rollLengthCm + 0.01,
+      exceedsCount: sim.exceeds,
+    };
+  }
+
   return {
     ADULT_SIZES,
     KIDS_SIZES,
@@ -392,6 +488,8 @@
     parseSizeCode,
     detectDelimiter,
     parseCsvOrders,
+    parseSizeQty,
+    planSingleSize,
     simulateBatch,
     simulateAutoFit,
   };

@@ -33,7 +33,7 @@ function Run-CorelMacro([string]$macroName) {
     $app.GMSManager.RunMacro('GlobalMacros', "inTormaJerseyStudio.$macroName")
   } catch {
     $errMsg = $_.Exception.Message -replace '"', '\"'
-    return "{`"ok`":false,`"code`":`"MACRO_ERR`",`"message`":`"Gagal memanggil $macroName: $errMsg (Pastikan inTorma_JerseyStudio_v3.bas sudah di-import ke GlobalMacros).`"}"
+    return "{`"ok`":false,`"code`":`"MACRO_ERR`",`"message`":`"Gagal memanggil ${macroName}: $errMsg (Pastikan inTorma_JerseyStudio_v3.bas sudah di-import ke GlobalMacros).`"}"
   }
   if (Test-Path $ResJson) {
     return [System.IO.File]::ReadAllText($ResJson, [System.Text.Encoding]::Default)
@@ -111,14 +111,20 @@ while ($listener.IsListening) {
     }
     elseif ($path -eq '/api/run') {
       $cfg = $body | ConvertFrom-Json
-      if ($cfg.csvText) {
+      $sourceMode = 1
+      $dataPayload = $TmpCsv
+      if ($cfg.sizeQty) {
+        # Mode 3: input cepat SIZE:QTY (LoadOrdersFromSizeQty_V3 di VBA)
+        $sourceMode = 3
+        $dataPayload = [string]$cfg.sizeQty
+      } elseif ($cfg.csvText) {
         [System.IO.File]::WriteAllText($TmpCsv, [string]$cfg.csvText, [System.Text.Encoding]::UTF8)
       }
       $iniLines = @(
         "BASE_SIZE=$($cfg.baseSize)"
         "PRESET=$($cfg.presetId)"
-        "SOURCE_MODE=1"
-        "CSV_PATH=$TmpCsv"
+        "SOURCE_MODE=$sourceMode"
+        "CSV_PATH=$dataPayload"
         "ROLL_WIDTH=$($cfg.rollWidth)"
         "GAP=$($cfg.gap)"
         "SPLIT_MAX_M=$($cfg.splitMaxM)"

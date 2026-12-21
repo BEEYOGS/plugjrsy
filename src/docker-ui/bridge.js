@@ -54,6 +54,7 @@
     probeHost,
     isLive: () => liveMode,
     runPipeline: (cfg) => invoke('/api/run', cfg),
+    runSizeQty: (sizeQty, cfg) => invoke('/api/run', Object.assign({}, cfg, { sourceMode: 3, sizeQty })),
     applyTag: (tagName) => invoke('/api/tag', { tagName }),
     preFlight: () => invoke('/api/preflight', {}),
     autoSusun: (rollWidth, gap) => invoke('/api/autosusun', { rollWidth, gap }),

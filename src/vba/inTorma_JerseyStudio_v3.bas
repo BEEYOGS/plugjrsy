@@ -1435,27 +1435,38 @@ Private Function PackSkylineBL(ByRef rects() As PanelRect, ByVal n As Long, _
             If optsW(o) <= (rollW - 2# * gap) + 0.01 Then
                 For si = 1 To skyCnt
                     Dim x0 As Double, x1 As Double, baseY As Double, topY As Double
-                    x0 = sky(si).X0
-                    x1 = x0 + optsW(o)
-                    If x1 > (rollW - gap) + 0.01 Then Exit For
-
-                    baseY = 0#
-                    For sk = 1 To skyCnt
-                        If sky(sk).X1 <= x0 + 0.01 Then
-                            ' skip left
-                        ElseIf sky(sk).X0 >= x1 - 0.01 Then
-                            Exit For
+                    Dim cand As Long
+                    For cand = 1 To 2
+                        ' Kandidat 1 = rata kiri segmen, kandidat 2 = rata kanan ("mentok kanan").
+                        If cand = 1 Then
+                            x0 = sky(si).X0
                         Else
-                            If sky(sk).Y > baseY Then baseY = sky(sk).Y
+                            x0 = sky(si).X1 - optsW(o)
                         End If
-                    Next sk
+                        If x0 >= gap - 0.01 And x0 <= (rollW - gap - optsW(o)) + 0.01 Then
+                            If cand = 1 Or Abs(x0 - sky(si).X0) > 0.01 Then
+                                x1 = x0 + optsW(o)
 
-                    topY = baseY + optsH(o)
-                    If (Not bestFound) Or (topY < bestTopY - 0.01) Or (Abs(topY - bestTopY) <= 0.01 And x0 < bestX) Then
-                        bestFound = True
-                        bestTopY = topY: bestBaseY = baseY: bestX = x0
-                        bestW = optsW(o): bestH = optsH(o): bestRot = optsRot(o)
-                    End If
+                                baseY = 0#
+                                For sk = 1 To skyCnt
+                                    If sky(sk).X1 <= x0 + 0.01 Then
+                                        ' skip left
+                                    ElseIf sky(sk).X0 >= x1 - 0.01 Then
+                                        Exit For
+                                    Else
+                                        If sky(sk).Y > baseY Then baseY = sky(sk).Y
+                                    End If
+                                Next sk
+
+                                topY = baseY + optsH(o)
+                                If (Not bestFound) Or (topY < bestTopY - 0.01) Or (Abs(topY - bestTopY) <= 0.01 And x0 < bestX) Then
+                                    bestFound = True
+                                    bestTopY = topY: bestBaseY = baseY: bestX = x0
+                                    bestW = optsW(o): bestH = optsH(o): bestRot = optsRot(o)
+                                End If
+                            End If
+                        End If
+                    Next cand
                 Next si
             End If
         Next o

@@ -246,6 +246,11 @@ Hasil pengujian komputasi pada Base `L` (`52 × 72 cm`, lengan `42 × 25 cm`, ke
 
 *Temuan penting:* Mode **Locked-Set** memicu overflow keluar batas roll `155 cm` pada mayoritas ukuran jika pola `[F+B+SL]` dijejerkan mendatar. **Skyline Bottom-Left** bebas overflow dan konsisten unggul; opsi **Split Batch per Panjang Maksimal** (mis. potong tiap `5 m` atau `10 m` ke page baru CorelDRAW) disarankan agar file RIP/export TIFF/PDF tetap ringan.
 
+### D. Kandidat Rata Kanan & Planner 1 Ukuran (v3.1)
+
+- **Kandidat rata kanan ("mentok kanan")**: saat menempatkan panel, Skyline tidak hanya mencoba tepi kiri setiap segmen, tetapi juga posisi rata kanan segmen (`segmen.X1 - lebar panel`). Kandidat dengan `topY` terendah tetap dipilih, jadi ruang sisa di ujung kanan roll ikut terpakai tanpa mengubah aturan rotasi/serat. Berlaku di engine VBA (`PackSkylineBL`) dan mirror JS-nya.
+- **Planner 1 ukuran**: input cepat `SIZE:QTY` (contoh `M:10`) menghitung panel per pcs, kebutuhan meter untuk qty tersebut, dan kapasitas maksimum pcs pada panjang roll tersedia. Kapasitas dicari dengan binary search terhadap hasil packing yang sama, bukan perkiraan luas. Di VBA, sumber data mode 3 (`LoadOrdersFromSizeQty_V3`) sudah menerima format ini; bridge kini bisa mengirimkannya langsung tanpa file CSV.
+
 ---
 
 ## 8. Aturan Parsing CSV `v3.0`, Karakter Khusus & Keamanan Rollback

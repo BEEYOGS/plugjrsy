@@ -11,6 +11,7 @@ import {
   AlertTriangle,
   CheckCircle2,
   Upload,
+  Calculator,
 } from "lucide-react";
 import {
   ADULT_SIZES,
@@ -20,6 +21,7 @@ import {
   TAG_CHEATSHEET,
   parseOrderCsv,
   runSimulation,
+  planSingleSize,
   type NestMode,
   type RotPolicy,
 } from "@/lib/engine";
@@ -30,11 +32,13 @@ const PANEL_STYLES: Record<string, { fill: string; stroke: string; text: string 
   LENGAN_KIRI: { fill: "#52525b", stroke: "#a1a1aa", text: "#fafafa" },
   LENGAN_KANAN: { fill: "#52525b", stroke: "#a1a1aa", text: "#fafafa" },
   KERAH: { fill: "#a1a1aa", stroke: "#d4d4d8", text: "#09090b" },
+  LABEL: { fill: "#3f3f46", stroke: "#a1a1aa", text: "#fafafa" },
   CELANA: { fill: "#27272a", stroke: "#71717a", text: "#e4e4e7" },
 };
 
 const TABS = [
   { id: "studio", label: "Validator & Preview", icon: Layers },
+  { id: "planner", label: "Planner 1 Ukuran", icon: Calculator },
   { id: "tags", label: "Tag & Panel", icon: Copy },
   { id: "install", label: "Instalasi & Bridge", icon: Terminal },
 ] as const;
@@ -74,6 +78,9 @@ export default function JerseyStudioApp() {
   const [nestMode, setNestMode] = useState<NestMode>(1);
   const [rotPolicy, setRotPolicy] = useState<RotPolicy>(1);
   const [splitMaxM, setSplitMaxM] = useState(0);
+  const [planSize, setPlanSize] = useState("M");
+  const [planQty, setPlanQty] = useState(10);
+  const [planRollM, setPlanRollM] = useState(25);
   const [copiedTag, setCopiedTag] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<TabId>("studio");
   const fileRef = useRef<HTMLInputElement>(null);
@@ -92,6 +99,21 @@ export default function JerseyStudioApp() {
         Math.max(0, splitMaxM || 0)
       ),
     [parsed.items, baseSize, presetId, rollW, gap, nestMode, rotPolicy, splitMaxM]
+  );
+
+  const plan = useMemo(
+    () =>
+      planSingleSize({
+        size: planSize,
+        qty: planQty,
+        presetId,
+        rollW: Math.max(20, rollW || 155),
+        gap: Math.max(0, gap || 0),
+        nestMode,
+        rotPolicy,
+        rollLengthM: Math.max(1, planRollM || 25),
+      }),
+    [planSize, planQty, presetId, rollW, gap, nestMode, rotPolicy, planRollM]
   );
 
   const handleCopyTag = (tag: string) => {
@@ -478,6 +500,140 @@ export default function JerseyStudioApp() {
                   ))}
                 </div>
               </div>
+            </section>
+          </div>
+        )}
+
+        {activeTab === "planner" && (
+          <div className="grid gap-6 lg:grid-cols-12">
+            <section className="lg:col-span-5">
+              <PanelCard title="1 Ukuran, Mau Berapa Banyak">
+                <div className="grid grid-cols-2 gap-3">
+                  <label className="space-y-1.5">
+                    <FieldLabel>Ukuran</FieldLabel>
+                    <select
+                      value={planSize}
+                      onChange={(e) => setPlanSize(e.target.value)}
+                      className="field h-9 text-xs"
+                    >
+                      <optgroup label="Dewasa">
+                        {ADULT_SIZES.map((s) => (
+                          <option key={s} value={s}>
+                            {s}
+                          </option>
+                        ))}
+                      </optgroup>
+                      <optgroup label="Anak">
+                        {KIDS_SIZES.map((s) => (
+                          <option key={s} value={s}>
+                            {s}
+                          </option>
+                        ))}
+                      </optgroup>
+                    </select>
+                  </label>
+
+                  <label className="space-y-1.5">
+                    <FieldLabel>Mau berapa banyak (pcs)</FieldLabel>
+                    <input
+                      type="number"
+                      min={1}
+                      max={200}
+                      value={planQty}
+                      onChange={(e) => setPlanQty(Number(e.target.value))}
+                      className="field h-9 font-mono text-xs"
+                    />
+                  </label>
+
+                  <label className="col-span-2 space-y-1.5">
+                    <FieldLabel>Panjang roll tersedia (meter)</FieldLabel>
+                    <input
+                      type="number"
+                      min={1}
+                      max={100}
+                      step={1}
+                      value={planRollM}
+                      onChange={(e) => setPlanRollM(Number(e.target.value))}
+                      className="field h-9 font-mono text-xs"
+                    />
+                  </label>
+                </div>
+                <p className="mt-3 rounded-md border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-[11px] leading-relaxed text-[var(--text-muted)]">
+                  Preset pola, lebar roll, gap, strategi nesting, dan rotasi mengikuti
+                  pengaturan di tab Validator &amp; Preview.
+                </p>
+              </PanelCard>
+            </section>
+
+            <section className="space-y-4 lg:col-span-7">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                {[
+                  { label: "Panel / pcs", value: `${plan.panelsPerPiece}` },
+                  { label: "Kebutuhan", value: `${plan.neededM.toFixed(2)} m` },
+                  { label: "Muat / roll", value: `${plan.capacityPcs} pcs` },
+                  { label: "Efisiensi", value: `${plan.efficiencyPct.toFixed(1)}%`, accent: true },
+                ].map((item) => (
+                  <div key={item.label} className="card px-3.5 py-3">
+                    <div className="text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
+                      {item.label}
+                    </div>
+                    <div
+                      className="mt-1 font-mono text-lg font-semibold tabular-nums"
+                      style={item.accent ? { color: "var(--accent)" } : undefined}
+                    >
+                      {item.value}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <PanelCard
+                title={`Rencana ${plan.size} · ${plan.qty} pcs`}
+                meta={
+                  <span
+                    className="font-mono text-[10px] font-semibold"
+                    style={{ color: plan.fits ? "var(--success)" : "var(--danger)" }}
+                  >
+                    {plan.fits ? "MUAT" : "MELEBIHI ROLL"}
+                  </span>
+                }
+              >
+                <div className="space-y-1.5 font-mono text-[11px]">
+                  {[
+                    ["Total panel", `${plan.totalPanels}`],
+                    ["Panjang roll tersedia", `${plan.rollLengthM.toFixed(0)} m`],
+                    ["Kebutuhan untuk qty ini", `${plan.neededM.toFixed(2)} m`],
+                    ["Kapasitas maksimum", `${plan.capacityPcs} pcs`],
+                    ["Panel meluber (overflow)", `${plan.exceedsCount}`],
+                  ].map(([k, v]) => (
+                    <div
+                      key={k}
+                      className="flex items-center justify-between gap-3 rounded-md border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1.5"
+                    >
+                      <span className="text-[var(--text-muted)]">{k}</span>
+                      <b className="text-[var(--text-primary)]">{v}</b>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="mt-3">
+                  <div className="mb-1 flex items-center justify-between text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
+                    <span>Pemakaian roll</span>
+                    <span>
+                      {Math.min(100, (plan.neededM / plan.rollLengthM) * 100).toFixed(0)}%
+                    </span>
+                  </div>
+                  <div className="h-2 overflow-hidden rounded-full bg-[var(--bg)]">
+                    <div
+                      className="h-full rounded-full"
+                      style={{
+                        width: `${Math.min(100, (plan.neededM / plan.rollLengthM) * 100)}%`,
+                        background: "var(--gradient-brand)",
+                      }}
+                    />
+                  </div>
+                </div>
+              </PanelCard>
             </section>
           </div>
         )}

@@ -40,6 +40,7 @@ plugjrsy/
 - **Split Batch RIP**: `PackWithBatchSplit()` otomatis membagi halaman panduan potong berdasarkan batas meter panjang roll.
 - **Undo Aman**: `UndoLastCommandGroup()` & `BridgeUndo()` membatalkan 1 kali eksekusi penuh dalam satu CommandGroup.
 - **Perbaikan Bug Bridge**: Fix interpolasi PowerShell `${macroName}:` di `inTorma_Bridge.ps1` + launcher `Start_inTorma_Studio.bat`.
+- **Engine v3.1+**: Skyline kini mencoba kandidat **rata kanan** tiap segmen roll (bukan hanya tepi kiri) di VBA & mirror JS; planner **1 ukuran berapa banyak** menghitung panel/pcs, kebutuhan meter, dan kapasitas pcs per panjang roll lewat binary search ke simulasi packing.
 - **Web Portal Lengkap (`web/`)**: Landing unduh + tutorial instalasi, halaman `/studio` dengan validator CSV, simulator grading & nesting SVG real-time, cheat sheet `TAG_*`/`PANEL_*` dengan tombol salin, dan unduhan langsung plugin v3.1. Desain mengikuti design system in.torma (Geist, zinc + aksen jingga, mode terang/gelap).
 
 ## Build Ulang Paket Plugin
