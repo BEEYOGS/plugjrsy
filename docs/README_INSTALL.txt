@@ -6,7 +6,7 @@ Isi Paket Standalone:
 - src/desktop-bridge/inTorma_Bridge.ps1      : Server HTTP lokal COM Bridge (127.0.0.1:47890)
 - src/desktop-bridge/Install_Macro.ps1       : Auto-copy file .bas ke folder GMS / Desktop
 - src/desktop-bridge/Start_inTorma_Studio.bat: Launcher 1-klik UI lokal + CorelDRAW Bridge
-- src/docker-ui/                             : UI Docker / Webview v3.1 (Geist Monochrome)
+- src/docker-ui/                             : UI lokal v3.1 (design system in.torma, font Geist offline)
 - samples/template_order_jersey_v3.csv       : Template CSV order ramah Excel Indonesia (;)
 - docs/LOGIC.md                              : Dokumentasi logika grading, nesting & tag
 

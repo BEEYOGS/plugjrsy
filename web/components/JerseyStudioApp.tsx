@@ -25,13 +25,45 @@ import {
 } from "@/lib/engine";
 
 const PANEL_STYLES: Record<string, { fill: string; stroke: string; text: string }> = {
-  DEPAN: { fill: "#18181b", stroke: "#ededed", text: "#ffffff" },
-  BELAKANG: { fill: "#0f172a", stroke: "#38bdf8", text: "#e0f2fe" },
-  LENGAN_KIRI: { fill: "#141417", stroke: "#71717a", text: "#d4d4d8" },
-  LENGAN_KANAN: { fill: "#141417", stroke: "#71717a", text: "#d4d4d8" },
-  KERAH: { fill: "#171717", stroke: "#a1a1aa", text: "#f4f4f5" },
-  CELANA: { fill: "#111827", stroke: "#64748b", text: "#e2e8f0" },
+  DEPAN: { fill: "#e4e4e7", stroke: "#fafafa", text: "#09090b" },
+  BELAKANG: { fill: "#fe500d", stroke: "#ff7333", text: "#0b0b0b" },
+  LENGAN_KIRI: { fill: "#52525b", stroke: "#a1a1aa", text: "#fafafa" },
+  LENGAN_KANAN: { fill: "#52525b", stroke: "#a1a1aa", text: "#fafafa" },
+  KERAH: { fill: "#a1a1aa", stroke: "#d4d4d8", text: "#09090b" },
+  CELANA: { fill: "#27272a", stroke: "#71717a", text: "#e4e4e7" },
 };
+
+const TABS = [
+  { id: "studio", label: "Validator & Preview", icon: Layers },
+  { id: "tags", label: "Tag & Panel", icon: Copy },
+  { id: "install", label: "Instalasi & Bridge", icon: Terminal },
+] as const;
+
+type TabId = (typeof TABS)[number]["id"];
+
+function PanelCard({
+  title,
+  meta,
+  children,
+}: {
+  title: string;
+  meta?: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="card p-4 md:p-5">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="label-caps">{title}</h2>
+        {meta}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function FieldLabel({ children }: { children: React.ReactNode }) {
+  return <span className="text-[11px] text-[var(--text-muted)]">{children}</span>;
+}
 
 export default function JerseyStudioApp() {
   const [csvText, setCsvText] = useState(DEFAULT_CSV);
@@ -43,7 +75,7 @@ export default function JerseyStudioApp() {
   const [rotPolicy, setRotPolicy] = useState<RotPolicy>(1);
   const [splitMaxM, setSplitMaxM] = useState(0);
   const [copiedTag, setCopiedTag] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<"studio" | "tags" | "install">("studio");
+  const [activeTab, setActiveTab] = useState<TabId>("studio");
   const fileRef = useRef<HTMLInputElement>(null);
 
   const parsed = useMemo(() => parseOrderCsv(csvText), [csvText]);
@@ -84,95 +116,87 @@ export default function JerseyStudioApp() {
   const svgViewH = Math.max(40, sim.usedLengthCm || 100);
   const splitCm = splitMaxM > 0 ? splitMaxM * 100 : 0;
 
+  const kpi = [
+    { label: "Total Order", value: `${parsed.items.length} pcs` },
+    { label: "Total Panel", value: `${sim.rects.length}` },
+    { label: "Panjang Roll", value: `${(sim.usedLengthCm / 100).toFixed(2)} m` },
+    { label: "Efisiensi", value: `${sim.efficiencyPct.toFixed(1)}%`, accent: true },
+  ];
+
   return (
-    <div className="min-h-screen bg-black text-[#ededed]">
-      {/* Top Navbar */}
-      <header className="sticky top-0 z-20 border-b border-[#222] bg-black/90 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-3.5">
-          <div className="flex items-center gap-3">
-            <div className="flex h-7 w-7 items-center justify-center rounded border border-[#333] bg-[#111] font-mono text-xs font-bold text-white">
-              in
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-sm font-semibold tracking-tight text-white">
-                  in.torma Jersey Studio
-                </span>
-                <span className="rounded border border-[#2a2a2a] bg-[#111] px-1.5 py-0.5 font-mono text-[10px] text-[#38bdf8]">
-                  v3.1 FINAL
-                </span>
-              </div>
-              <p className="text-[11px] text-[#888]">
-                CorelDRAW Multi-Panel Grading, Auto-Fit &amp; Roll Nesting
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <a
-              href="/downloads/template_order_jersey_v3.csv"
-              download
-              className="inline-flex items-center gap-1.5 rounded-md border border-[#2a2a2a] bg-[#0a0a0a] px-3 py-1.5 text-xs font-medium text-[#d4d4d8] transition hover:border-[#444] hover:text-white"
-            >
-              <FileSpreadsheet className="h-3.5 w-3.5" />
-              CSV Template
-            </a>
-            <a
-              href="/downloads/inTorma-JerseyStudio-v3.1-Plugin.zip"
-              download
-              className="inline-flex items-center gap-1.5 rounded-md bg-white px-3 py-1.5 text-xs font-semibold text-black transition hover:bg-[#d4d4d8]"
-            >
-              <Download className="h-3.5 w-3.5" />
-              Unduh Plugin v3.1 (.zip)
-            </a>
-          </div>
+    <div className="shell py-8 md:py-10">
+      {/* Toolbar halaman */}
+      <div className="flex flex-col gap-4 border-b border-[var(--border)] pb-6 md:flex-row md:items-end md:justify-between">
+        <div>
+          <p className="eyebrow">Studio Web</p>
+          <h1 className="display-3 mt-2">Validator, grading &amp; nesting preview.</h1>
+          <p className="mt-2 max-w-xl text-sm leading-relaxed text-[var(--text-secondary)]">
+            Mesin yang sama dengan plugin berjalan di browser. Tanpa install, tanpa
+            koneksi ke CorelDRAW.
+          </p>
         </div>
-
-        <div className="mx-auto flex max-w-7xl gap-1 px-5">
-          {[
-            { id: "studio", label: "Validator & Preview Nesting", icon: Layers },
-            { id: "tags", label: "Tag & Panel Cheat Sheet", icon: Copy },
-            { id: "install", label: "Instalasi & Bridge", icon: Terminal },
-          ].map((tab) => {
-            const Icon = tab.icon;
-            const active = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id as "studio" | "tags" | "install")}
-                className={`inline-flex items-center gap-1.5 border-b-2 px-3 py-2 text-xs font-medium transition ${
-                  active
-                    ? "border-white text-white"
-                    : "border-transparent text-[#888] hover:text-[#d4d4d8]"
-                }`}
-              >
-                <Icon className="h-3.5 w-3.5" />
-                {tab.label}
-              </button>
-            );
-          })}
+        <div className="flex flex-wrap items-center gap-2">
+          <a
+            href="/downloads/template_order_jersey_v3.csv"
+            download
+            className="btn btn-outline btn-sm"
+          >
+            <FileSpreadsheet className="size-3.5" />
+            CSV Template
+          </a>
+          <a
+            href="/downloads/inTorma-JerseyStudio-v3.1-Plugin.zip"
+            download
+            className="btn btn-primary btn-sm"
+          >
+            <Download className="size-3.5" />
+            Unduh Plugin v3.1
+          </a>
         </div>
-      </header>
+      </div>
 
-      <main className="mx-auto max-w-7xl px-5 py-6">
+      {/* Tabs */}
+      <nav
+        role="tablist"
+        aria-label="Bagian studio"
+        className="mt-6 flex gap-1 overflow-x-auto pb-1"
+      >
+        {TABS.map((tab) => {
+          const Icon = tab.icon;
+          const active = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              role="tab"
+              aria-selected={active}
+              onClick={() => setActiveTab(tab.id)}
+              className="chip shrink-0"
+              data-active={active}
+            >
+              <Icon className="size-3.5" />
+              {tab.label}
+            </button>
+          );
+        })}
+      </nav>
+
+      <div className="mt-6">
         {activeTab === "studio" && (
           <div className="grid gap-6 lg:grid-cols-12">
-            {/* Left Controls */}
+            {/* Kontrol */}
             <section className="space-y-4 lg:col-span-5">
-              <div className="rounded-lg border border-[#222] bg-[#0a0a0a] p-4">
-                <div className="mb-3 flex items-center justify-between">
-                  <h2 className="text-xs font-semibold uppercase tracking-wider text-[#a1a1aa]">
-                    1. Data Order CSV / Excel (;)
-                  </h2>
+              <PanelCard
+                title="1. Data Order CSV / Excel"
+                meta={
                   <div className="flex items-center gap-2">
-                    <span className="rounded border border-[#222] bg-[#111] px-1.5 py-0.5 font-mono text-[10px] text-[#888]">
+                    <span className="rounded border border-[var(--border)] bg-[var(--bg)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--text-muted)]">
                       delim: {parsed.delimiter === "\t" ? "TAB" : parsed.delimiter}
                     </span>
                     <button
                       onClick={() => fileRef.current?.click()}
-                      className="inline-flex items-center gap-1 rounded border border-[#2a2a2a] bg-[#111] px-2 py-1 text-[11px] text-[#d4d4d8] hover:border-[#444] hover:text-white"
+                      className="btn btn-outline btn-sm h-7 px-2 text-[11px]"
                     >
-                      <Upload className="h-3 w-3" />
+                      <Upload className="size-3" />
                       Upload CSV
                     </button>
                     <input
@@ -183,60 +207,58 @@ export default function JerseyStudioApp() {
                       className="hidden"
                     />
                   </div>
-                </div>
+                }
+              >
                 <textarea
                   value={csvText}
                   onChange={(e) => setCsvText(e.target.value)}
                   rows={8}
                   spellCheck={false}
-                  className="w-full rounded-md border border-[#222] bg-black p-3 font-mono text-[11px] leading-relaxed text-[#e4e4e7] outline-none focus:border-[#555]"
+                  className="field h-auto w-full resize-y py-3 font-mono text-[11px] leading-relaxed"
                 />
 
                 <div className="mt-3 space-y-1.5">
                   {parsed.errors.length === 0 ? (
-                    <div className="flex items-center gap-2 rounded border border-[#1d3b2c] bg-[#071911] px-2.5 py-1.5 text-[11px] text-[#6ee7b7]">
-                      <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                    <div className="flex items-center gap-2 rounded-md border border-[var(--success)]/30 bg-[var(--success)]/10 px-2.5 py-1.5 text-[11px] text-[var(--success)]">
+                      <CheckCircle2 className="size-3.5 shrink-0" />
                       {parsed.items.length} pcs order valid siap diproses.
                     </div>
                   ) : (
                     parsed.errors.map((err, i) => (
                       <div
                         key={i}
-                        className="flex items-start gap-2 rounded border border-[#451a1a] bg-[#1c0909] px-2.5 py-1.5 text-[11px] text-[#fca5a5]"
+                        className="flex items-start gap-2 rounded-md border border-[var(--danger)]/30 bg-[var(--danger)]/10 px-2.5 py-1.5 text-[11px] text-[var(--danger)]"
                       >
-                        <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                        <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
                         {err}
                       </div>
                     ))
                   )}
                   {parsed.duplicates.length > 0 && (
-                    <div className="flex items-start gap-2 rounded border border-[#423315] bg-[#171106] px-2.5 py-1.5 text-[11px] text-[#fcd34d]">
-                      <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                    <div className="flex items-start gap-2 rounded-md border border-[var(--warning)]/30 bg-[var(--warning)]/10 px-2.5 py-1.5 text-[11px] text-[var(--warning)]">
+                      <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
                       Nomor punggung duplikat: {parsed.duplicates.join(", ")}
                     </div>
                   )}
                   {parsed.warnings.map((w, i) => (
                     <div
                       key={i}
-                      className="rounded border border-[#2a2a2a] bg-[#111] px-2.5 py-1 text-[11px] text-[#a1a1aa]"
+                      className="rounded-md border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1.5 text-[11px] text-[var(--text-muted)]"
                     >
                       {w}
                     </div>
                   ))}
                 </div>
-              </div>
+              </PanelCard>
 
-              <div className="rounded-lg border border-[#222] bg-[#0a0a0a] p-4">
-                <h2 className="mb-3 text-xs font-semibold uppercase tracking-wider text-[#a1a1aa]">
-                  2. Parameter Grading &amp; Roll
-                </h2>
-                <div className="grid grid-cols-2 gap-3 text-xs">
-                  <label className="space-y-1">
-                    <span className="text-[11px] text-[#888]">Base Size Master</span>
+              <PanelCard title="2. Parameter Grading & Roll">
+                <div className="grid grid-cols-2 gap-3">
+                  <label className="space-y-1.5">
+                    <FieldLabel>Base Size Master</FieldLabel>
                     <select
                       value={baseSize}
                       onChange={(e) => setBaseSize(e.target.value)}
-                      className="w-full rounded border border-[#222] bg-black px-2.5 py-1.5 text-white outline-none focus:border-[#555]"
+                      className="field h-9 text-xs"
                     >
                       <optgroup label="Dewasa">
                         {ADULT_SIZES.map((s) => (
@@ -255,12 +277,12 @@ export default function JerseyStudioApp() {
                     </select>
                   </label>
 
-                  <label className="space-y-1">
-                    <span className="text-[11px] text-[#888]">Preset Pola</span>
+                  <label className="space-y-1.5">
+                    <FieldLabel>Preset Pola</FieldLabel>
                     <select
                       value={presetId}
                       onChange={(e) => setPresetId(Number(e.target.value))}
-                      className="w-full rounded border border-[#222] bg-black px-2.5 py-1.5 text-white outline-none focus:border-[#555]"
+                      className="field h-9 text-xs"
                     >
                       {PRESETS.map((p) => (
                         <option key={p.id} value={p.id}>
@@ -270,20 +292,20 @@ export default function JerseyStudioApp() {
                     </select>
                   </label>
 
-                  <label className="space-y-1">
-                    <span className="text-[11px] text-[#888]">Lebar Roll (cm)</span>
+                  <label className="space-y-1.5">
+                    <FieldLabel>Lebar Roll (cm)</FieldLabel>
                     <input
                       type="number"
                       min={20}
                       max={320}
                       value={rollW}
                       onChange={(e) => setRollW(Number(e.target.value))}
-                      className="w-full rounded border border-[#222] bg-black px-2.5 py-1.5 font-mono text-white outline-none focus:border-[#555]"
+                      className="field h-9 font-mono text-xs"
                     />
                   </label>
 
-                  <label className="space-y-1">
-                    <span className="text-[11px] text-[#888]">Jarak / Gap (cm)</span>
+                  <label className="space-y-1.5">
+                    <FieldLabel>Jarak / Gap (cm)</FieldLabel>
                     <input
                       type="number"
                       min={0}
@@ -291,16 +313,16 @@ export default function JerseyStudioApp() {
                       step={0.5}
                       value={gap}
                       onChange={(e) => setGap(Number(e.target.value))}
-                      className="w-full rounded border border-[#222] bg-black px-2.5 py-1.5 font-mono text-white outline-none focus:border-[#555]"
+                      className="field h-9 font-mono text-xs"
                     />
                   </label>
 
-                  <label className="space-y-1">
-                    <span className="text-[11px] text-[#888]">Strategi Nesting</span>
+                  <label className="space-y-1.5">
+                    <FieldLabel>Strategi Nesting</FieldLabel>
                     <select
                       value={nestMode}
                       onChange={(e) => setNestMode(Number(e.target.value) as NestMode)}
-                      className="w-full rounded border border-[#222] bg-black px-2.5 py-1.5 text-white outline-none focus:border-[#555]"
+                      className="field h-9 text-xs"
                     >
                       <option value={1}>Skyline Bottom-Left (Hemat)</option>
                       <option value={2}>Urut Size (XXS → 6XL)</option>
@@ -308,12 +330,12 @@ export default function JerseyStudioApp() {
                     </select>
                   </label>
 
-                  <label className="space-y-1">
-                    <span className="text-[11px] text-[#888]">Rotasi 90°</span>
+                  <label className="space-y-1.5">
+                    <FieldLabel>Rotasi 90°</FieldLabel>
                     <select
                       value={rotPolicy}
                       onChange={(e) => setRotPolicy(Number(e.target.value) as RotPolicy)}
-                      className="w-full rounded border border-[#222] bg-black px-2.5 py-1.5 text-white outline-none focus:border-[#555]"
+                      className="field h-9 text-xs"
                     >
                       <option value={1}>Aman Serat (Kerah / Rib)</option>
                       <option value={2}>Hemat (+ Lengan)</option>
@@ -322,10 +344,10 @@ export default function JerseyStudioApp() {
                     </select>
                   </label>
 
-                  <label className="col-span-2 space-y-1">
-                    <span className="text-[11px] text-[#888]">
+                  <label className="col-span-2 space-y-1.5">
+                    <FieldLabel>
                       Split Batch RIP per Panjang Roll (meter, 0 = 1 halaman)
-                    </span>
+                    </FieldLabel>
                     <input
                       type="number"
                       min={0}
@@ -333,60 +355,47 @@ export default function JerseyStudioApp() {
                       step={0.5}
                       value={splitMaxM}
                       onChange={(e) => setSplitMaxM(Number(e.target.value))}
-                      className="w-full rounded border border-[#222] bg-black px-2.5 py-1.5 font-mono text-white outline-none focus:border-[#555]"
+                      className="field h-9 font-mono text-xs"
                     />
                   </label>
                 </div>
-              </div>
+              </PanelCard>
             </section>
 
-            {/* Right Preview */}
+            {/* Preview */}
             <section className="space-y-4 lg:col-span-7">
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                {[
-                  { label: "Total Order", value: `${parsed.items.length} pcs` },
-                  { label: "Total Panel", value: `${sim.rects.length}` },
-                  { label: "Panjang Roll", value: `${(sim.usedLengthCm / 100).toFixed(2)} m` },
-                  {
-                    label: "Efisiensi",
-                    value: `${sim.efficiencyPct.toFixed(1)}%`,
-                    accent: true,
-                  },
-                ].map((kpi) => (
-                  <div
-                    key={kpi.label}
-                    className="rounded-lg border border-[#222] bg-[#0a0a0a] px-3.5 py-3"
-                  >
-                    <div className="text-[10px] uppercase tracking-wider text-[#71717a]">
-                      {kpi.label}
+                {kpi.map((item) => (
+                  <div key={item.label} className="card px-3.5 py-3">
+                    <div className="text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
+                      {item.label}
                     </div>
                     <div
-                      className={`mt-1 font-mono text-lg font-semibold ${
-                        kpi.accent ? "text-[#38bdf8]" : "text-white"
-                      }`}
+                      className="mt-1 font-mono text-lg font-semibold tabular-nums"
+                      style={item.accent ? { color: "var(--accent)" } : undefined}
                     >
-                      {kpi.value}
+                      {item.value}
                     </div>
                   </div>
                 ))}
               </div>
 
-              <div className="rounded-lg border border-[#222] bg-[#0a0a0a] p-4">
+              <div className="card p-4 md:p-5">
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                  <div className="text-xs font-semibold text-white">
+                  <div className="text-sm font-semibold">
                     Simulasi Layout Roll ({rollW} × {sim.usedLengthCm.toFixed(0)} cm)
                   </div>
-                  <div className="flex items-center gap-3 font-mono text-[10px] text-[#888]">
+                  <div className="flex items-center gap-3 font-mono text-[10px] text-[var(--text-muted)]">
                     <span>Halaman: {sim.pages}</span>
                     {sim.exceedsCount > 0 && (
-                      <span className="text-[#f87171]">
+                      <span className="text-[var(--danger)]">
                         OVER_ROLL: {sim.exceedsCount}
                       </span>
                     )}
                   </div>
                 </div>
 
-                <div className="max-h-[620px] overflow-auto rounded border border-[#1a1a1a] bg-black p-3">
+                <div className="max-h-[620px] overflow-auto rounded-md border border-[var(--border)] bg-[#09090b] p-3">
                   <svg
                     viewBox={`0 0 ${svgViewW} ${svgViewH}`}
                     className="mx-auto block w-full max-w-[640px]"
@@ -397,8 +406,8 @@ export default function JerseyStudioApp() {
                       y={0}
                       width={svgViewW}
                       height={svgViewH}
-                      fill="#050505"
-                      stroke="#2a2a2a"
+                      fill="#09090b"
+                      stroke="#3f3f46"
                       strokeWidth={0.5}
                     />
                     {splitCm > 10 &&
@@ -411,7 +420,7 @@ export default function JerseyStudioApp() {
                             y1={y}
                             x2={svgViewW}
                             y2={y}
-                            stroke="#38bdf8"
+                            stroke="#fe500d"
                             strokeWidth={0.6}
                             strokeDasharray="3 2"
                           />
@@ -452,16 +461,16 @@ export default function JerseyStudioApp() {
                   </svg>
                 </div>
 
-                <div className="mt-3 flex flex-wrap gap-3 text-[11px] text-[#888]">
+                <div className="mt-3 flex flex-wrap gap-3 text-[11px] text-[var(--text-muted)]">
                   {[
-                    { color: "#ededed", label: "Depan" },
-                    { color: "#38bdf8", label: "Belakang" },
-                    { color: "#71717a", label: "Lengan" },
+                    { color: "#e4e4e7", label: "Depan" },
+                    { color: "#fe500d", label: "Belakang" },
+                    { color: "#52525b", label: "Lengan" },
                     { color: "#a1a1aa", label: "Kerah" },
                   ].map((lg) => (
                     <span key={lg.label} className="inline-flex items-center gap-1.5">
                       <span
-                        className="h-2.5 w-2.5 rounded-sm border"
+                        className="size-2.5 rounded-sm border"
                         style={{ borderColor: lg.color }}
                       />
                       {lg.label}
@@ -474,79 +483,121 @@ export default function JerseyStudioApp() {
         )}
 
         {activeTab === "tags" && (
-          <section className="space-y-4">
-            <div className="rounded-lg border border-[#222] bg-[#0a0a0a] p-4">
-              <h2 className="text-sm font-semibold text-white">
-                Daftar Nama Tag &amp; Panel CorelDRAW Object Manager
-              </h2>
-              <p className="mt-1 text-xs text-[#888]">
-                Klik tombol salin, lalu tempel pada nama objek di docker Objects CorelDRAW. Semua objek TAG_* wajib tetap Artistic Text hidup (bukan Convert to Curves).
-              </p>
-              <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                {TAG_CHEATSHEET.map((item) => (
-                  <div
-                    key={item.tag}
-                    className="flex items-start justify-between gap-2 rounded-md border border-[#1f1f1f] bg-black p-3"
-                  >
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <code className="font-mono text-xs font-semibold text-white">
-                          {item.tag}
-                        </code>
-                        <span className="rounded border border-[#222] bg-[#111] px-1 text-[9px] font-mono text-[#71717a]">
-                          {item.group}
-                        </span>
-                      </div>
-                      <p className="mt-1 text-[11px] text-[#888]">{item.role}</p>
+          <PanelCard title="Daftar Nama Tag & Panel CorelDRAW Object Manager">
+            <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
+              Klik tombol salin, lalu tempel pada nama objek di docker Objects
+              CorelDRAW. Semua objek TAG_* wajib tetap Artistic Text hidup (bukan
+              Convert to Curves).
+            </p>
+            <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              {TAG_CHEATSHEET.map((item) => (
+                <div
+                  key={item.tag}
+                  className="flex items-start justify-between gap-2 rounded-md border border-[var(--border)] bg-[var(--bg)] p-3"
+                >
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <code className="font-mono text-xs font-semibold text-[var(--text-primary)]">
+                        {item.tag}
+                      </code>
+                      <span className="rounded border border-[var(--border)] bg-[var(--surface)] px-1 font-mono text-[9px] text-[var(--text-muted)]">
+                        {item.group}
+                      </span>
                     </div>
-                    <button
-                      onClick={() => handleCopyTag(item.tag)}
-                      className="rounded border border-[#2a2a2a] bg-[#111] p-1.5 text-[#a1a1aa] hover:border-[#444] hover:text-white"
-                      title={`Salin ${item.tag}`}
-                    >
-                      {copiedTag === item.tag ? (
-                        <Check className="h-3.5 w-3.5 text-[#6ee7b7]" />
-                      ) : (
-                        <Copy className="h-3.5 w-3.5" />
-                      )}
-                    </button>
+                    <p className="mt-1 text-[11px] leading-relaxed text-[var(--text-muted)]">
+                      {item.role}
+                    </p>
                   </div>
-                ))}
-              </div>
+                  <button
+                    onClick={() => handleCopyTag(item.tag)}
+                    className="rounded-md border border-[var(--border)] bg-[var(--surface)] p-1.5 text-[var(--text-secondary)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
+                    title={`Salin ${item.tag}`}
+                  >
+                    {copiedTag === item.tag ? (
+                      <Check className="size-3.5 text-[var(--success)]" />
+                    ) : (
+                      <Copy className="size-3.5" />
+                    )}
+                  </button>
+                </div>
+              ))}
             </div>
-          </section>
+          </PanelCard>
         )}
 
         {activeTab === "install" && (
-          <section className="grid gap-4 md:grid-cols-2">
-            <div className="rounded-lg border border-[#222] bg-[#0a0a0a] p-5">
-              <h2 className="text-sm font-semibold text-white">
-                Opsi A — Macro CorelDRAW Langsung
+          <div className="grid gap-4 md:grid-cols-2">
+            <div className="card p-5 md:p-6">
+              <h2 className="font-display text-lg font-semibold tracking-[-0.02em]">
+                Opsi A · Macro CorelDRAW langsung
               </h2>
-              <ol className="mt-3 list-decimal space-y-2 pl-4 text-xs leading-relaxed text-[#a1a1aa]">
-                <li>Unduh &amp; ekstrak <code className="font-mono text-white">inTorma-JerseyStudio-v3.1-Plugin.zip</code>.</li>
-                <li>Buka CorelDRAW, lalu tekan <code className="font-mono text-white">Alt + F11</code> (VBA Editor).</li>
-                <li>Klik kanan <code className="font-mono text-white">GlobalMacros</code> → Import File → pilih <code className="font-mono text-white">src/vba/inTorma_JerseyStudio_v3.bas</code>.</li>
-                <li>Simpan (<code className="font-mono text-white">Ctrl + S</code>), lalu tutup VBA Editor.</li>
-                <li>Seleksi grup master jersey di kanvas, jalankan <code className="font-mono text-white">AutoJerseyStudio</code>.</li>
+              <ol className="mt-4 list-decimal space-y-2.5 pl-4 text-sm leading-relaxed text-[var(--text-secondary)]">
+                <li>
+                  Unduh &amp; ekstrak{" "}
+                  <code className="text-[var(--text-primary)]">
+                    inTorma-JerseyStudio-v3.1-Plugin.zip
+                  </code>
+                  .
+                </li>
+                <li>
+                  Buka CorelDRAW, lalu tekan{" "}
+                  <code className="text-[var(--text-primary)]">Alt + F11</code> (VBA
+                  Editor).
+                </li>
+                <li>
+                  Klik kanan <code className="text-[var(--text-primary)]">GlobalMacros</code>{" "}
+                  → Import File → pilih{" "}
+                  <code className="text-[var(--text-primary)]">
+                    src/vba/inTorma_JerseyStudio_v3.bas
+                  </code>
+                  .
+                </li>
+                <li>
+                  Simpan (<code className="text-[var(--text-primary)]">Ctrl + S</code>),
+                  lalu tutup VBA Editor.
+                </li>
+                <li>
+                  Seleksi grup master jersey di kanvas, jalankan{" "}
+                  <code className="text-[var(--text-primary)]">AutoJerseyStudio</code>.
+                </li>
               </ol>
             </div>
 
-            <div className="rounded-lg border border-[#222] bg-[#0a0a0a] p-5">
-              <h2 className="text-sm font-semibold text-white">
-                Opsi B — UI Lokal + PowerShell COM Bridge
+            <div className="card p-5 md:p-6">
+              <h2 className="font-display text-lg font-semibold tracking-[-0.02em]">
+                Opsi B · UI lokal + PowerShell COM Bridge
               </h2>
-              <ol className="mt-3 list-decimal space-y-2 pl-4 text-xs leading-relaxed text-[#a1a1aa]">
-                <li>Pastikan macro v3.1 sudah terpasang di <code className="font-mono text-white">GlobalMacros</code>.</li>
-                <li>Klik dua kali <code className="font-mono text-white">Start_inTorma_Studio.bat</code> di folder hasil ekstrak.</li>
-                <li>Bridge lokal aktif di <code className="font-mono text-[#38bdf8]">http://127.0.0.1:47890</code> dan terhubung langsung ke CorelDRAW.</li>
-                <li>Jalankan Pre-Flight Check, pilih CSV, lalu klik Jalankan untuk otomatisasi langsung ke kanvas CorelDRAW.</li>
-                <li>Gunakan <code className="font-mono text-white">Undo</code> di UI atau <code className="font-mono text-white">Ctrl + Z</code> 1× di CorelDRAW untuk membatalkan seluruh CommandGroup.</li>
+              <ol className="mt-4 list-decimal space-y-2.5 pl-4 text-sm leading-relaxed text-[var(--text-secondary)]">
+                <li>
+                  Pastikan macro v3.1 sudah terpasang di{" "}
+                  <code className="text-[var(--text-primary)]">GlobalMacros</code>.
+                </li>
+                <li>
+                  Klik dua kali{" "}
+                  <code className="text-[var(--text-primary)]">
+                    Start_inTorma_Studio.bat
+                  </code>{" "}
+                  di folder hasil ekstrak.
+                </li>
+                <li>
+                  Bridge lokal aktif di{" "}
+                  <code className="text-[var(--accent)]">http://127.0.0.1:47890</code>{" "}
+                  dan terhubung langsung ke CorelDRAW.
+                </li>
+                <li>
+                  Jalankan Pre-Flight Check, pilih CSV, lalu klik Jalankan untuk
+                  otomatisasi langsung ke kanvas CorelDRAW.
+                </li>
+                <li>
+                  Gunakan <code className="text-[var(--text-primary)]">Undo</code> di
+                  UI atau <code className="text-[var(--text-primary)]">Ctrl + Z</code>{" "}
+                  1× di CorelDRAW untuk membatalkan seluruh CommandGroup.
+                </li>
               </ol>
             </div>
-          </section>
+          </div>
         )}
-      </main>
+      </div>
     </div>
   );
 }

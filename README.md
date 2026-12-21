@@ -13,13 +13,18 @@ plugjrsy/
 │   │   ├── inTorma_Bridge.ps1               # HTTP Server lokal 127.0.0.1:47890 -> CorelDRAW COM
 │   │   ├── Install_Macro.ps1                # Installer helper file .bas
 │   │   └── Start_inTorma_Studio.bat         # Launcher 1-klik Desktop Bridge + UI
-│   └── docker-ui/                           # UI Webview lokal v3.1 (Geist Monochrome)
-├── web/                                     # Portal Next.js 15 App Router (Deploy ke Vercel)
-│   └── public/downloads/
-│       ├── inTorma-JerseyStudio-v3.1-Plugin.zip
-│       └── template_order_jersey_v3.csv
+│   └── docker-ui/                           # UI lokal v3.1 (design system in.torma + font Geist offline)
+├── web/                                     # Portal Next.js 16 App Router (Deploy ke Vercel)
+│   ├── app/                                 # Landing unduh/tutorial, /tutorial, /studio
+│   ├── components/                          # Design system in.torma (header, footer, studio)
+│   └── public/
+│       ├── brand/                           # Logo & ikon resmi in.torma
+│       └── downloads/
+│           ├── inTorma-JerseyStudio-v3.1-Plugin.zip
+│           └── template_order_jersey_v3.csv
 ├── scripts/
-│   └── validate_vba.py                      # Validator struktural VBA (ASCII, CRLF, block balance)
+│   ├── validate_vba.py                      # Validator struktural VBA (ASCII, CRLF, block balance)
+│   └── build_plugin_zip.py                  # Build ulang paket plugin (nama file unduhan tetap)
 ├── samples/
 │   └── template_order_jersey_v3.csv         # Contoh order CSV delimiter titik koma (;)
 ├── docs/
@@ -35,7 +40,15 @@ plugjrsy/
 - **Split Batch RIP**: `PackWithBatchSplit()` otomatis membagi halaman panduan potong berdasarkan batas meter panjang roll.
 - **Undo Aman**: `UndoLastCommandGroup()` & `BridgeUndo()` membatalkan 1 kali eksekusi penuh dalam satu CommandGroup.
 - **Perbaikan Bug Bridge**: Fix interpolasi PowerShell `${macroName}:` di `inTorma_Bridge.ps1` + launcher `Start_inTorma_Studio.bat`.
-- **Web Portal Lengkap (`web/`)**: Validator CSV, simulator grading & nesting SVG real-time, cheat sheet `TAG_*`/`PANEL_*` dengan tombol salin, dan unduhan langsung plugin v3.1.
+- **Web Portal Lengkap (`web/`)**: Landing unduh + tutorial instalasi, halaman `/studio` dengan validator CSV, simulator grading & nesting SVG real-time, cheat sheet `TAG_*`/`PANEL_*` dengan tombol salin, dan unduhan langsung plugin v3.1. Desain mengikuti design system in.torma (Geist, zinc + aksen jingga, mode terang/gelap).
+
+## Build Ulang Paket Plugin
+
+```bash
+python scripts/build_plugin_zip.py
+```
+
+Menghasilkan ulang `web/public/downloads/inTorma-JerseyStudio-v3.1-Plugin.zip` dari sumber repo. Nama file tidak berubah karena sudah dipakai di tutorial.
 
 ## Validasi Lokal
 

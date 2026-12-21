@@ -3,16 +3,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="dark" />
   <title>in.torma Jersey Studio v3.1</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <header class="app-header">
     <div class="brand">
-      <div class="brand-mark">in</div>
+      <img class="brand-logo" src="int.svg" alt="in.torma" width="11811" height="2545" />
       <div>
-        <div class="brand-title">Jersey Studio v3.1</div>
-        <div class="brand-sub">in.torma · CorelDRAW Automation</div>
+        <div class="brand-title">Jersey Studio <span class="ver-chip">v3.1</span></div>
+        <div class="brand-sub">CorelDRAW Automation</div>
       </div>
     </div>
     <div id="statusPill" class="status-pill">
@@ -162,13 +163,13 @@ L;-;-;-;;2;POLOS</textarea>
       const PANEL_TAGS = ['PANEL_DEPAN', 'PANEL_BELAKANG', 'PANEL_LENGAN_SET', 'PANEL_LENGAN_KIRI', 'PANEL_LENGAN_KANAN', 'PANEL_KERAH', 'PANEL_LABEL_SIZE', 'PANEL_SAMPING_KIRI', 'PANEL_SAMPING_KANAN', 'PANEL_PLACKET', 'PANEL_RIB_MANSET', 'PANEL_CELANA_DEPAN', 'PANEL_CELANA_BELAKANG'];
 
       const COLOR_MAP = {
-        DEPAN: '#e5e7eb',
-        BELAKANG: '#9ca3af',
-        LENGAN: '#3b82f6',
-        KERAH: '#10b981',
-        LABEL: '#f59e0b',
-        SAMPING: '#6366f1',
-        CELANA: '#8b5cf6',
+        DEPAN: '#e4e4e7',
+        BELAKANG: '#fe500d',
+        LENGAN: '#52525b',
+        KERAH: '#a1a1aa',
+        LABEL: '#fbbf24',
+        SAMPING: '#71717a',
+        CELANA: '#3f3f46',
       };
 
       function setLog(msg, kind) {
@@ -226,16 +227,16 @@ L;-;-;-;;2;POLOS</textarea>
         const scale = (c.width - pad * 2) / sim.rollW;
         const neededH = Math.max(120, Math.ceil(sim.lengthCm * scale + pad * 2));
         c.height = neededH;
-        ctx.fillStyle = '#070708';
+        ctx.fillStyle = '#09090b';
         ctx.fillRect(0, 0, c.width, c.height);
 
-        ctx.strokeStyle = 'rgba(0,112,243,0.45)';
+        ctx.strokeStyle = 'rgba(161,161,170,0.45)';
         ctx.lineWidth = 1;
         ctx.strokeRect(pad, pad, sim.rollW * scale, sim.lengthCm * scale);
 
         if (sim.splitMaxM > 0) {
           ctx.setLineDash([4, 3]);
-          ctx.strokeStyle = 'rgba(245,158,11,0.6)';
+          ctx.strokeStyle = 'rgba(254,80,13,0.6)';
           for (let m = sim.splitMaxM; m * 100 < sim.lengthCm; m += sim.splitMaxM) {
             const y = pad + m * 100 * scale;
             ctx.beginPath(); ctx.moveTo(pad, y); ctx.lineTo(pad + sim.rollW * scale, y); ctx.stroke();
@@ -252,11 +253,11 @@ L;-;-;-;;2;POLOS</textarea>
           ctx.globalAlpha = p.kind === 'BELAKANG' ? 0.85 : 0.92;
           ctx.fillRect(rx, ry, Math.max(1, rw), Math.max(1, rh));
           ctx.globalAlpha = 1;
-          ctx.strokeStyle = '#050505';
+          ctx.strokeStyle = '#09090b';
           ctx.lineWidth = 0.7;
           ctx.strokeRect(rx, ry, Math.max(1, rw), Math.max(1, rh));
           if (rw > 28 && rh > 16) {
-            ctx.fillStyle = '#050505';
+            ctx.fillStyle = ['LENGAN', 'CELANA', 'SAMPING'].includes(p.kind) ? '#fafafa' : '#09090b';
             ctx.font = 'bold 8px monospace';
             ctx.fillText(p.label, rx + 3, ry + 10);
           }
