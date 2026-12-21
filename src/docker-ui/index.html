@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>in.torma Jersey Studio v3.1</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand">
+      <div class="brand-mark">in</div>
+      <div>
+        <div class="brand-title">Jersey Studio v3.1</div>
+        <div class="brand-sub">in.torma · CorelDRAW Automation</div>
+      </div>
+    </div>
+    <div id="statusPill" class="status-pill">
+      <span class="status-dot"></span>
+      <span id="statusText">PROBE…</span>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab-btn active" data-tab="run">Run</button>
+    <button class="tab-btn" data-tab="order">Order</button>
+    <button class="tab-btn" data-tab="tag">Tag</button>
+    <button class="tab-btn" data-tab="check">Check</button>
+  </nav>
+
+  <main class="main">
+    <!-- TAB 1: RUN & LIVE NESTING PREVIEW -->
+    <section id="tab-run" class="panel active">
+      <div class="card">
+        <div class="card-title">Konfigurasi Grading & Roll <span id="presetMeta">O-Neck</span></div>
+        <div class="grid-2">
+          <label>Base Size
+            <select id="baseSize">
+              <option>XXS</option><option>XS</option><option>S</option><option>M</option>
+              <option selected>L</option><option>XL</option><option>2XL</option><option>3XL</option>
+              <option>4XL</option><option>5XL</option><option>6XL</option>
+              <option>K4</option><option>K6</option><option>K8</option><option>K10</option>
+            </select>
+          </label>
+          <label>Preset Pola
+            <select id="presetId">
+              <option value="1">1 · O-Neck Set-In</option>
+              <option value="2">2 · V-Neck</option>
+              <option value="3">3 · Raglan Pendek</option>
+              <option value="4">4 · Panel Samping</option>
+              <option value="5">5 · Polo / Wangki</option>
+              <option value="6">6 · Singlet / Basket</option>
+              <option value="7">7 · Lengan Panjang</option>
+              <option value="8">8 · Setelan + Celana</option>
+            </select>
+          </label>
+        </div>
+        <div class="grid-3">
+          <label>Roll (cm)<input id="rollWidth" type="number" value="155" min="30" max="320" /></label>
+          <label>Gap (cm)<input id="gap" type="number" value="1" min="0" max="10" step="0.5" /></label>
+          <label>Split (m)<input id="splitMaxM" type="number" value="0" min="0" max="50" step="0.5" /></label>
+        </div>
+        <div class="grid-2">
+          <label>Strategi Nesting
+            <select id="nestMode">
+              <option value="1" selected>Skyline Bottom-Left</option>
+              <option value="2">Urut Size (XXS→6XL)</option>
+              <option value="3">Set Ringkas (1 Baris)</option>
+            </select>
+          </label>
+          <label>Rotasi 90° Serat
+            <select id="rotPolicy">
+              <option value="1" selected>Aman (Kerah/Label)</option>
+              <option value="2">Hemat (+Lengan)</option>
+              <option value="3">Ekstrem (Semua)</option>
+              <option value="0">Nonaktif (0°)</option>
+            </select>
+          </label>
+        </div>
+        <div class="grid-2">
+          <label class="check-row"><input id="addCutLabel" type="checkbox" checked />Label info potong</label>
+          <label class="check-row"><input id="altRot180" type="checkbox" />Rotasi 180° badan</label>
+        </div>
+      </div>
+
+      <div class="metrics">
+        <div class="metric"><div class="metric-val" id="mLen">0.00m</div><div class="metric-lbl">Panjang</div></div>
+        <div class="metric"><div class="metric-val" id="mEff">0.0%</div><div class="metric-lbl">Efisiensi</div></div>
+        <div class="metric"><div class="metric-val" id="mPcs">0 / 0p</div><div class="metric-lbl">Pcs / Panel</div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Live Skyline Preview <span id="mPages">1 hal</span></div>
+        <div class="canvas-wrap"><canvas id="nestCanvas" width="340" height="200"></canvas></div>
+      </div>
+
+      <div class="grid-2">
+        <button id="btnRun" class="btn btn-primary">Generate Batch</button>
+        <button id="btnSusun" class="btn">Auto Susun Saja</button>
+      </div>
+      <div class="grid-2">
+        <button id="btnCsvTpl" class="btn">Buat Template CSV</button>
+        <button id="btnUndo" class="btn">Undo 1× (Ctrl+Z)</button>
+      </div>
+    </section>
+
+    <!-- TAB 2: ORDER CSV / PASTE -->
+    <section id="tab-order" class="panel">
+      <div class="card">
+        <div class="card-title">Import CSV v3.0 / Paste Excel <span id="csvSummary">0 baris</span></div>
+        <div id="dropzone" class="dropzone">Drop file <b>.csv / .txt</b> di sini atau klik pilih file</div>
+        <input id="csvFile" type="file" accept=".csv,.txt" hidden />
+        <textarea id="csvInput" spellcheck="false">SIZE;NAMA;NOMOR;NOMOR_KECIL;NAMA_DEPAN;QTY;MODE_TEKS
+S;DIMAS;7;7;;1;FULL
+M;ANDI;10;1;;1;FULL
+L;MUHAMMAD RIZKY;99;99;;1;FULL
+XL;;07;-;;1;NOPUNG_ONLY
+2XL;HENDRA;-;-;;1;NAPUNG_ONLY
+L;-;-;-;;2;POLOS</textarea>
+        <div class="badge-list" id="orderList"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: TAG & PANEL 1-CLICK -->
+    <section id="tab-tag" class="panel">
+      <div class="card">
+        <div class="card-title">Teks & Kontainer Pasangan (1-Click)</div>
+        <div class="grid-2" id="tagTextGrid"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Panel Pola Jahit Multi-Panel</div>
+        <div class="grid-2" id="tagPanelGrid"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: PRE-FLIGHT INSPECTOR -->
+    <section id="tab-check" class="panel">
+      <div class="card">
+        <div class="card-title">Pre-Flight Inspector PF-01..PF-14</div>
+        <button id="btnPreFlight" class="btn btn-accent">Scan Master Terpilih</button>
+        <div id="pfResults" class="badge-list">
+          <div class="pf-row"><span>Klik Scan Master untuk memeriksa TAG_*, Curve Ctrl+Q, dan rasio panel.</span></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer-log">
+    <span id="logText" class="log-text">Siap · v3.1 Autopilot Build</span>
+    <span id="rejectBadge" class="pill" style="display:none">0 REJECT</span>
+  </footer>
+
+  <script src="engine.js"></script>
+  <script src="bridge.js"></script>
+  <script>
+    (function () {
+      const E = window.InTormaEngine;
+      const B = window.InTormaBridge;
+      const $ = (id) => document.getElementById(id);
+
+      const TEXT_TAGS = ['TAG_NAMA', 'TAG_NOMOR', 'TAG_NOMOR_KECIL', 'TAG_SIZE', 'TAG_MARKER_SIZE', 'TAG_NAMA_DEPAN', 'GRP_NAPUNG', 'GRP_NOPUNG', 'GRP_NOKCL', 'MASTER_L'];
+      const PANEL_TAGS = ['PANEL_DEPAN', 'PANEL_BELAKANG', 'PANEL_LENGAN_SET', 'PANEL_LENGAN_KIRI', 'PANEL_LENGAN_KANAN', 'PANEL_KERAH', 'PANEL_LABEL_SIZE', 'PANEL_SAMPING_KIRI', 'PANEL_SAMPING_KANAN', 'PANEL_PLACKET', 'PANEL_RIB_MANSET', 'PANEL_CELANA_DEPAN', 'PANEL_CELANA_BELAKANG'];
+
+      const COLOR_MAP = {
+        DEPAN: '#e5e7eb',
+        BELAKANG: '#9ca3af',
+        LENGAN: '#3b82f6',
+        KERAH: '#10b981',
+        LABEL: '#f59e0b',
+        SAMPING: '#6366f1',
+        CELANA: '#8b5cf6',
+      };
+
+      function setLog(msg, kind) {
+        const el = $('logText');
+        el.textContent = msg;
+        el.className = 'log-text' + (kind ? ` log-${kind}` : '');
+      }
+
+      // Tabs
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
+          document.querySelectorAll('.panel').forEach((p) => p.classList.remove('active'));
+          btn.classList.add('active');
+          $(`tab-${btn.dataset.tab}`).classList.add('active');
+        });
+      });
+
+      // Tag Buttons
+      function mountTagButtons(containerId, list) {
+        const wrap = $(containerId);
+        list.forEach((tag) => {
+          const b = document.createElement('button');
+          b.className = 'btn btn-tag';
+          b.textContent = tag;
+          b.addEventListener('click', async () => {
+            const res = await B.applyTag(tag);
+            setLog(res.message || tag, res.ok ? (res.simulated ? 'warn' : 'ok') : 'err');
+          });
+          wrap.appendChild(b);
+        });
+      }
+      mountTagButtons('tagTextGrid', TEXT_TAGS);
+      mountTagButtons('tagPanelGrid', PANEL_TAGS);
+
+      function getConfig() {
+        return {
+          baseSize: $('baseSize').value,
+          presetId: Number($('presetId').value),
+          rollWidth: Number($('rollWidth').value) || 155,
+          gap: Number($('gap').value) || 1,
+          splitMaxM: Number($('splitMaxM').value) || 0,
+          nestMode: Number($('nestMode').value),
+          rotPolicy: Number($('rotPolicy').value),
+          addCutLabel: $('addCutLabel').checked,
+          altRot180: $('altRot180').checked,
+          csvText: $('csvInput').value,
+        };
+      }
+
+      function renderCanvas(sim) {
+        const c = $('nestCanvas');
+        const ctx = c.getContext('2d');
+        const pad = 8;
+        const scale = (c.width - pad * 2) / sim.rollW;
+        const neededH = Math.max(120, Math.ceil(sim.lengthCm * scale + pad * 2));
+        c.height = neededH;
+        ctx.fillStyle = '#070708';
+        ctx.fillRect(0, 0, c.width, c.height);
+
+        ctx.strokeStyle = 'rgba(0,112,243,0.45)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(pad, pad, sim.rollW * scale, sim.lengthCm * scale);
+
+        if (sim.splitMaxM > 0) {
+          ctx.setLineDash([4, 3]);
+          ctx.strokeStyle = 'rgba(245,158,11,0.6)';
+          for (let m = sim.splitMaxM; m * 100 < sim.lengthCm; m += sim.splitMaxM) {
+            const y = pad + m * 100 * scale;
+            ctx.beginPath(); ctx.moveTo(pad, y); ctx.lineTo(pad + sim.rollW * scale, y); ctx.stroke();
+          }
+          ctx.setLineDash([]);
+        }
+
+        for (const p of sim.placed) {
+          const rx = pad + p.x * scale;
+          const ry = pad + p.y * scale;
+          const rw = p.w * scale;
+          const rh = p.h * scale;
+          ctx.fillStyle = p.over ? '#ef4444' : (COLOR_MAP[p.kind] || '#e5e7eb');
+          ctx.globalAlpha = p.kind === 'BELAKANG' ? 0.85 : 0.92;
+          ctx.fillRect(rx, ry, Math.max(1, rw), Math.max(1, rh));
+          ctx.globalAlpha = 1;
+          ctx.strokeStyle = '#050505';
+          ctx.lineWidth = 0.7;
+          ctx.strokeRect(rx, ry, Math.max(1, rw), Math.max(1, rh));
+          if (rw > 28 && rh > 16) {
+            ctx.fillStyle = '#050505';
+            ctx.font = 'bold 8px monospace';
+            ctx.fillText(p.label, rx + 3, ry + 10);
+          }
+        }
+      }
+
+      function refreshPreview() {
+        const cfg = getConfig();
+        const parsed = E.parseCsvOrders(cfg.csvText);
+        const sim = E.simulateBatch(parsed.items, cfg);
+        $('presetMeta').textContent = (E.PRESETS[cfg.presetId] || E.PRESETS[1]).short;
+        $('mLen').textContent = `${(sim.lengthCm / 100).toFixed(2)}m`;
+        $('mEff').textContent = `${sim.efficiencyPct.toFixed(1)}%`;
+        $('mPcs').textContent = `${sim.itemCount} / ${sim.panelCount}p`;
+        $('mPages').textContent = `${sim.pages} hal`;
+        $('csvSummary').textContent = `${parsed.items.length} pcs · ${parsed.rejects.length} reject · delim "${parsed.delim === '\t' ? 'TAB' : parsed.delim}"`;
+
+        const rb = $('rejectBadge');
+        if (parsed.rejects.length > 0) {
+          rb.style.display = 'inline-block';
+          rb.className = 'pill REJECT';
+          rb.textContent = `${parsed.rejects.length} REJECT`;
+        } else {
+          rb.style.display = 'none';
+        }
+
+        const list = $('orderList');
+        list.innerHTML = '';
+        parsed.items.slice(0, 40).forEach((it) => {
+          const d = document.createElement('div');
+          d.className = 'row-item';
+          d.innerHTML = `<span><b>${it.sizeLabel}</b> · ${it.nama || '-'} · #${it.nomor || '-'}</span><span class="pill ${it.badge}">${it.badge}</span>`;
+          list.appendChild(d);
+        });
+        parsed.rejects.forEach((rj) => {
+          const d = document.createElement('div');
+          d.className = 'row-item';
+          d.innerHTML = `<span>Baris #${rj.row}: ${rj.reason}</span><span class="pill REJECT">REJECT</span>`;
+          list.appendChild(d);
+        });
+
+        renderCanvas(sim);
+      }
+
+      ['baseSize', 'presetId', 'rollWidth', 'gap', 'splitMaxM', 'nestMode', 'rotPolicy', 'addCutLabel', 'altRot180', 'csvInput'].forEach((id) => {
+        $(id).addEventListener('input', refreshPreview);
+        $(id).addEventListener('change', refreshPreview);
+      });
+
+      // Drag & drop CSV
+      const dz = $('dropzone');
+      dz.addEventListener('click', () => $('csvFile').click());
+      dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('drag'); });
+      dz.addEventListener('dragleave', () => dz.classList.remove('drag'));
+      dz.addEventListener('drop', (e) => {
+        e.preventDefault(); dz.classList.remove('drag');
+        const f = e.dataTransfer.files[0];
+        if (!f) return;
+        const r = new FileReader();
+        r.onload = () => { $('csvInput').value = r.result; refreshPreview(); setLog(`Loaded ${f.name}`, 'ok'); };
+        r.readAsText(f);
+      });
+      $('csvFile').addEventListener('change', (e) => {
+        const f = e.target.files[0];
+        if (!f) return;
+        const r = new FileReader();
+        r.onload = () => { $('csvInput').value = r.result; refreshPreview(); setLog(`Loaded ${f.name}`, 'ok'); };
+        r.readAsText(f);
+      });
+
+      // Action buttons
+      $('btnRun').addEventListener('click', async () => {
+        setLog('Memproses batch di CorelDRAW…');
+        const res = await B.runPipeline(getConfig());
+        setLog(res.message || res.code, res.ok ? (res.simulated ? 'warn' : 'ok') : 'err');
+      });
+      $('btnSusun').addEventListener('click', async () => {
+        const c = getConfig();
+        const res = await B.autoSusun(c.rollWidth, c.gap);
+        setLog(res.message || res.code, res.ok ? (res.simulated ? 'warn' : 'ok') : 'err');
+      });
+      $('btnCsvTpl').addEventListener('click', async () => {
+        const res = await B.exportCsv();
+        setLog(res.message || res.code, res.ok ? (res.simulated ? 'warn' : 'ok') : 'err');
+      });
+      $('btnUndo').addEventListener('click', async () => {
+        const res = await B.undo();
+        setLog(res.message || res.code, res.ok ? (res.simulated ? 'warn' : 'ok') : 'err');
+      });
+      $('btnPreFlight').addEventListener('click', async () => {
+        const res = await B.preFlight();
+        const box = $('pfResults');
+        if (res.simulated) {
+          box.innerHTML = `<div class="pf-row"><span>Mode Simulator</span><span class="pill NOPUNG_ONLY">OFFLINE</span></div><div class="pf-row"><span>Buka via Start_inTorma_Studio.bat untuk scan live objek CorelDRAW.</span></div>`;
+        } else if (res.mode) {
+          box.innerHTML = [
+            ['Status', res.ok ? 'READY' : res.code],
+            ['Mode Master', res.mode],
+            ['Dimensi', `${res.widthCm} × ${res.heightCm} cm`],
+            ['Panel terdeteksi', res.panels],
+            ['TAG_NAMA / NOMOR / KCL', `${res.tagNama} / ${res.tagNomor} / ${res.tagNomorKecil}`],
+            ['PowerClip / Paragraph', `${res.powerClips} / ${res.paragraphText}`],
+            ['Non-Text (PF-05)', res.nonTextBlocked],
+          ].map(([k, v]) => `<div class="pf-row"><span>${k}</span><b>${v}</b></div>`).join('');
+        } else {
+          box.innerHTML = `<div class="pf-row"><span>${res.message || res.code}</span><span class="pill REJECT">${res.code || 'ERR'}</span></div>`;
+        }
+        setLog(res.message || res.code, res.ok ? (res.simulated ? 'warn' : 'ok') : 'err');
+      });
+
+      // Boot
+      B.probeHost().then((st) => {
+        const pill = $('statusPill');
+        if (st.connected && st.mode === 'LIVE_COM') {
+          pill.classList.add('live');
+          $('statusText').textContent = 'LIVE COM';
+          setLog(`Terhubung ke CorelDRAW${st.data && st.data.docName ? ': ' + st.data.docName : ''}`, 'ok');
+        } else {
+          $('statusText').textContent = 'SIMULATOR';
+          setLog('Mode Simulator offline aktif (buka Start_inTorma_Studio.bat untuk live COM)', 'warn');
+        }
+        refreshPreview();
+      });
+    })();
+  </script>
+</body>
+</html>

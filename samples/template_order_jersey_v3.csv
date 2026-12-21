@@ -1,0 +1,7 @@
+SIZE;NAMA;NOMOR;NOMOR_KECIL;NAMA_DEPAN;QTY;MODE_TEKS;VARIAN;OVERRIDE_W;OVERRIDE_H;CATATAN
+S;DIMAS;7;7;;1;FULL;;;;Full custom normal
+M;ANDI;10;1;;1;FULL;;;;Nomor kecil beda
+L;MUHAMMAD RIZKY;99;99;;1;FULL;;;;Test auto-fit nama
+XL;;07;-;;1;NOPUNG_ONLY;;;;Nopung saja tanpa nokcl & nol depan
+2XL;HENDRA;-;-;;1;NAPUNG_ONLY;;;;Napung saja tanpa nomor
+L;-;-;-;;2;POLOS;;;;Polos beda ukuran saja
